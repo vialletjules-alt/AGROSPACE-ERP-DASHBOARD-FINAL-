@@ -1,0 +1,59 @@
+@import "tailwindcss";
+
+/* Custom drawing crosshair cursor - more visible */
+.drawing-crosshair {
+  cursor: crosshair !important;
+}
+
+/* Ensure crosshair cursor on all map elements during drawing */
+.leaflet-container.drawing-crosshair {
+  cursor: crosshair !important;
+}
+
+.leaflet-container.drawing-crosshair .leaflet-interactive {
+  cursor: crosshair !important;
+}
+
+.leaflet-container.drawing-crosshair .leaflet-control {
+  cursor: pointer !important;
+}
+
+/* Crosshair cursor class for side panel mode */
+.crosshair-cursor {
+  cursor: crosshair !important;
+}
+
+.crosshair-cursor * {
+  cursor: crosshair !important;
+}
+
+/* Map container adjustments */
+.leaflet-container {
+  transition: width 0.3s ease;
+}
+
+/* Fix Leaflet Draw empty button issue - hide buttons with no content or for disabled tools */
+.leaflet-draw-toolbar a.leaflet-draw-draw-polyline,
+.leaflet-draw-toolbar a.leaflet-draw-draw-circlemarker,
+.leaflet-draw-toolbar a.leaflet-draw-draw-circle,
+.leaflet-draw-toolbar a.leaflet-draw-draw-marker,
+.leaflet-draw-toolbar a.leaflet-draw-edit-edit,
+.leaflet-draw-toolbar a.leaflet-draw-edit-remove {
+  display: none !important;
+}
+
+/* Remove empty toolbar space */
+.leaflet-draw-toolbar ul {
+  display: flex !important;
+  gap: 0 !important;
+}
+
+.leaflet-draw-toolbar li {
+  display: none !important;
+}
+
+/* Only show polygon and rectangle buttons */
+.leaflet-draw-toolbar li.leaflet-draw-draw-polygon,
+.leaflet-draw-toolbar li.leaflet-draw-draw-rectangle {
+  display: block !important;
+}
