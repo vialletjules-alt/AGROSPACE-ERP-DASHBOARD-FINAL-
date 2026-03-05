@@ -24,11 +24,18 @@ export interface Driver {
     estimatedTime: number;
   };
   pricePerKm: number;
+  reliabilityScore?: number;
+  faydaNumber?: string;
+  tripsCompleted?: number;
+  licenseNumber?: string;
 }
 
 export interface MatchedDriver extends Driver {
   matchScore: number;
   matchReasons: string[];
+  reliabilityScore?: number;
+  faydaNumber?: string;
+  tripsCompleted?: number;
 }
 
 export interface MatchedDriver {

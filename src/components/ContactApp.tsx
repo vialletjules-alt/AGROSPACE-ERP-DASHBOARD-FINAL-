@@ -325,7 +325,7 @@ const ContactApp = () => {
   };
 
   const handleDelete = (id: string) => {
-    if (window.confirm("Confirmer la suppression ? Cette action est synchronisée avec l'équipe.")) {
+    if (window.confirm("Confirm deletion? This action is synced with the team.")) {
       setContacts(prev => prev.filter(c => c.id !== id));
     }
   };
@@ -351,7 +351,7 @@ const ContactApp = () => {
            }
         ];
         setContacts(prev => [...prev, ...importedContacts]);
-        alert("Contacts importés et synchronisés avec succès.");
+        alert("Contacts imported and synchronized successfully.");
       };
       reader.readAsText(file);
     }
@@ -473,7 +473,7 @@ const ContactApp = () => {
              <Upload size={18} /> Importer
            </button>
            <button style={styles.btnPrimary} onClick={handleOpenAdd}>
-             <Plus size={18} /> Ajouter Contact
+             <Plus size={18} /> Add Contact
            </button>
         </div>
       </div>
@@ -599,7 +599,7 @@ const ContactApp = () => {
                  <div style={{ width: '64px', height: '64px', borderRadius: '50%', background: 'rgba(255,255,255,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 12px rgba(0,0,0,0.05)' }}>
                     <Plus size={24} color={colors.textLight} />
                  </div>
-                 <h3 style={{ fontSize: '1rem', color: colors.textLight, margin: 0 }}>Ajouter Contact</h3>
+                 <h3 style={{ fontSize: '1rem', color: colors.textLight, margin: 0 }}>Add Contact</h3>
                </div>
             </div>
           </div>

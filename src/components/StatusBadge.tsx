@@ -10,7 +10,7 @@ import { SAMPLE_DRIVERS } from './logistics/data';
 
 const styles = {
   container: {
-    padding: '24px',
+    padding: '16px',
     maxWidth: '1600px',
     margin: '0 auto',
     background: '#ffffff',
@@ -20,7 +20,7 @@ const styles = {
     display: 'flex',
     alignItems: 'center',
     gap: '16px',
-    marginBottom: '24px',
+    marginBottom: '16px',
   },
   headerIcon: {
     background: 'linear-gradient(135deg, #059669 0%, #10b981 100%)',
@@ -264,16 +264,24 @@ const LogisticsManagement: React.FC = () => {
 
     const matched: MatchedDriver[] = results.map(driver => {
       let matchScore = 100;
+      const matchReasons: string[] = [];
       
-      if (query.volume > 0 && driver.capacity < query.volume * 1.5) matchScore -= 30;
+      if (query.volume > 0 && driver.capacity < query.volume * 1.5) {
+        matchScore -= 30;
+        matchReasons.push('Capacity limit');
+      }
       matchScore += (driver.rating - 4) * 10;
-      if (driver.available) matchScore += 15;
+      if (driver.available) {
+        matchScore += 15;
+        matchReasons.push('Available');
+      }
 
       const proposedPrice = driver.route.distance * driver.pricePerKm;
 
       return {
         ...driver,
         matchScore: Math.min(100, Math.max(0, matchScore)),
+        matchReasons,
         proposedPrice,
       };
     }).sort((a, b) => b.matchScore - a.matchScore);

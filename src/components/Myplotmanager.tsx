@@ -1,9 +1,10 @@
 import { useState, useRef, useEffect } from 'react';
-import { Plus, Layers, MapPin, X, Grid, Map as MapIcon, Edit3, Camera, Satellite, Eraser, Activity, Trash2, Undo2, Redo2, Check, Search } from 'lucide-react';
+import { Plus, Minus, Layers, MapPin, X, Grid, Map as MapIcon, Edit3, Camera, Satellite, Eraser, Activity, Trash2, Undo2, Redo2, Check, Search, Maximize2, Minimize2, Upload } from 'lucide-react';
 import { MapContainer, TileLayer, Marker, Popup, Polygon, useMapEvents, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet-draw';
 import { CROP_DATABASE, EUDR_QUESTIONS, HEALTH_QUESTIONS, getCropColorByName, CropInfo, EUDRQuestion, HealthQuestion } from '../Dasboard /cropDatabase';
+import PlotCard from './PlotCard';
 
 // --- EXPORTED HEALTH SCORING UTILITIES ---
 
@@ -369,6 +370,9 @@ const MapInteractionController = ({ isDrawingMode }: { isDrawingMode: boolean })
       map.boxZoom.disable();           // Prevent box selection
       map.keyboard.disable();          // Prevent keyboard shortcuts during drawing
       
+      // Force crosshair cursor for precision drawing
+      map.getContainer().style.cursor = 'crosshair';
+      
       // Note: scrollWheelZoom stays enabled (default behavior)
     } else {
       // Re-enable all map interactions when not drawing
@@ -379,6 +383,9 @@ const MapInteractionController = ({ isDrawingMode }: { isDrawingMode: boolean })
       map.scrollWheelZoom.enable();
       map.boxZoom.enable();
       map.keyboard.enable();
+      
+      // Reset cursor
+      map.getContainer().style.cursor = '';
     }
     
     return () => {
@@ -391,6 +398,7 @@ const MapInteractionController = ({ isDrawingMode }: { isDrawingMode: boolean })
       map.boxZoom.enable();
       map.keyboard.enable();
       map.off('zoomend', handleZoomChange);
+      map.getContainer().style.cursor = '';
     };
   }, [isDrawingMode, map]);
   
@@ -459,7 +467,7 @@ const getCropColor = (cropName: string): string => {
   return product?.color || '#22c55e';
 };
 
-type ModalType = 'none' | 'add_plot' | 'filter' | 'edit' | 'stats-plots' | 'stats-crops' | 'stats-health';
+type ModalType = 'none' | 'add_plot' | 'filter' | 'edit' | 'stats-plots' | 'stats-crops' | 'stats-health' | 'stats-repartition' | 'stats-produits';
 type ViewType = 'grid' | 'map' | '3d';
 
 const styles: Record<string, React.CSSProperties> = {
@@ -473,6 +481,32 @@ const styles: Record<string, React.CSSProperties> = {
   mapContainer: { height: '600px', borderRadius: '12px', overflow: 'hidden', border: '1px solid #e2e8f0' },
 };
 
+// PlotCardsGrid component
+const PlotCardsGrid: React.FC<{ children: React.ReactNode; isFullscreen?: boolean }> = ({ children, isFullscreen }) => (
+  <div style={{ 
+    display: 'grid', 
+    gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', 
+    gap: '16px',
+    position: isFullscreen ? 'fixed' : 'relative',
+    top: isFullscreen ? 0 : 'auto',
+    left: isFullscreen ? 0 : 'auto',
+    right: isFullscreen ? 0 : 'auto',
+    bottom: isFullscreen ? 0 : 'auto',
+    width: isFullscreen ? '100vw' : '100%',
+    height: isFullscreen ? '100vh' : 'auto',
+    marginTop: isFullscreen ? 0 : '0',
+    marginLeft: isFullscreen ? 0 : '0',
+    marginRight: isFullscreen ? 0 : '0',
+    padding: isFullscreen ? '80px 16px 16px 16px' : '0',
+    overflowY: isFullscreen ? 'auto' : 'visible',
+    zIndex: isFullscreen ? 9998 : 'auto',
+    alignContent: 'start',
+    alignItems: 'start',
+  }}>
+    {children}
+  </div>
+);
+
 const MyPlotManager = ({ plots, onPlotAdd, onPlotDelete, onPlotUpdate }: { plots: Plot[], onPlotAdd?: (plot: Plot) => void, onPlotDelete?: (id: string) => void, onPlotUpdate?: (plot: Plot) => void }) => {
   const [activeModal, setActiveModal] = useState<ModalType>('none');
   const [filterQuery, setFilterQuery] = useState('');
@@ -480,6 +514,7 @@ const MyPlotManager = ({ plots, onPlotAdd, onPlotDelete, onPlotUpdate }: { plots
   const [sortBy, setSortBy] = useState('farmerName');
   const [view, setView] = useState<ViewType>('map');
   const [mapLayer, setMapLayer] = useState<'street' | 'satellite'>('street');
+  const [isFullscreen, setIsFullscreen] = useState(false);
 
   const [isDrawingMode, setIsDrawingMode] = useState(false);
   const [isDrawingValidated, setIsDrawingValidated] = useState(false);
@@ -519,7 +554,9 @@ const MyPlotManager = ({ plots, onPlotAdd, onPlotDelete, onPlotUpdate }: { plots
   const [showHealthScoring, setShowHealthScoring] = useState(false);
   const [selectedPlotCenter, setSelectedPlotCenter] = useState<[number, number] | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
   const editFileInputRef = useRef<HTMLInputElement>(null);
+  const editCameraInputRef = useRef<HTMLInputElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   
   // Handler for when a shape is drawn
@@ -647,8 +684,15 @@ const MyPlotManager = ({ plots, onPlotAdd, onPlotDelete, onPlotUpdate }: { plots
     ? [plots[0].coordinates.lat, plots[0].coordinates.lng] 
     : [9.145, 40.489];
 
+  // Fullscreen toggle function
+  const handleFullscreenToggle = () => {
+    setIsFullscreen(!isFullscreen);
+  };
+
   return (
-    <div style={{ padding: '24px', maxWidth: '1600px', margin: '0 auto' }}>
+    <div style={{ padding: isFullscreen ? '0' : '24px', maxWidth: isFullscreen ? '100%' : '1600px', margin: '0 auto', position: isFullscreen ? 'fixed' : 'relative', top: isFullscreen ? 0 : 'auto', left: isFullscreen ? 0 : 'auto', right: isFullscreen ? 0 : 'auto', bottom: isFullscreen ? 0 : 'auto', zIndex: isFullscreen ? 2000 : 'auto', background: isFullscreen ? 'white' : 'transparent', height: isFullscreen ? '100vh' : 'auto', overflow: isFullscreen ? 'hidden' : 'auto' }}>
+      {/* Header - Normal mode */}
+      {!isFullscreen && (
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
           <div style={{ width: '48px', height: '48px', background: '#166534', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -662,7 +706,237 @@ const MyPlotManager = ({ plots, onPlotAdd, onPlotDelete, onPlotUpdate }: { plots
         <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
         </div>
       </div>
+      )}
 
+      {/* Header - Fullscreen mode with glassmorphism */}
+      {isFullscreen && (
+        <div style={{
+          position: 'fixed',
+          top: 8,
+          left: 100,
+          right: 8,
+          zIndex: 10000,
+          background: 'rgba(255, 255, 255, 0.10)',
+          backdropFilter: 'blur(10px)',
+          WebkitBackdropFilter: 'blur(10px)',
+          borderRadius: '8px',
+          border: '1px solid rgba(255, 255, 255, 0.5)',
+          padding: '12px 20px',
+          boxShadow: '0 8px 32px rgba(0, 0, 0, 0.1)',
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+        }}>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+            <div style={{ display: 'flex', gap: '4px', background: 'rgba(241, 245, 249, 0.8)', borderRadius: '8px', padding: '4px' }}>
+              <button 
+                style={{ ...styles.viewBtn, background: view === 'grid' ? '#166534' : 'transparent', color: view === 'grid' ? 'white' : '#000000', boxShadow: view === 'grid' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none', padding: '8px 14px', fontSize: '13px' }} 
+                onClick={() => setView('grid')}
+              >
+                <Grid size={16} /> Grid
+              </button>
+              <button 
+                style={{ ...styles.viewBtn, background: view === 'map' ? '#166534' : 'transparent', color: view === 'map' ? 'white' : '#000000', boxShadow: view === 'map' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none', padding: '8px 14px', fontSize: '13px' }} 
+                onClick={() => setView('map')}
+              >
+                <MapIcon size={16} /> Map
+              </button>
+            </div>
+            <div style={{ display: 'flex', gap: '4px', background: 'rgba(241, 245, 249, 0.8)', borderRadius: '8px', padding: '4px' }}>
+              <button 
+                style={{ ...styles.viewBtn, background: mapLayer === 'street' ? '#166534' : 'transparent', color: mapLayer === 'street' ? 'white' : '#000000', boxShadow: mapLayer === 'street' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none', padding: '8px 14px', fontSize: '13px' }} 
+                onClick={() => setMapLayer('street')}
+              >
+                <MapIcon size={16} /> Street
+              </button>
+              <button 
+                style={{ ...styles.viewBtn, background: mapLayer === 'satellite' ? '#166534' : 'transparent', color: mapLayer === 'satellite' ? 'white' : '#000000', boxShadow: mapLayer === 'satellite' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none', padding: '8px 14px', fontSize: '13px' }} 
+                onClick={() => setMapLayer('satellite')}
+              >
+                <Satellite size={16} /> Satellite
+              </button>
+            </div>
+            {/* Draw a Plot button */}
+            <button 
+              onClick={() => { 
+                if (!isDrawingMode && parcelCoords.length === 0) {
+                  setIsDrawingMode(true); 
+                  setView('map');
+                } else if (isDrawingMode && parcelCoords.length > 0) {
+                  setIsDrawingValidated(true);
+                  setActiveModal('add_plot');
+                } else if (isDrawingMode) {
+                  setIsDrawingMode(false);
+                  setIsEraserMode(false);
+                }
+                setView('map');
+              }}
+              style={{
+                padding: '8px 14px',
+                background: isDrawingMode ? '#1976D2' : '#2196F3',
+                color: 'white',
+                border: 'none',
+                borderRadius: '8px',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
+                fontSize: '13px',
+                fontWeight: 600,
+                boxShadow: '0 2px 5px rgba(0,0,0,0.2)',
+              }}
+            >
+              <Edit3 size={14} /> 
+              {!isDrawingMode && parcelCoords.length === 0 && '✦ Draw a Plot'}
+              {isDrawingMode && parcelCoords.length === 0 && '✦ Drawing...'}
+              {isDrawingMode && parcelCoords.length > 0 && '✦ Finalize'}
+              {!isDrawingMode && parcelCoords.length > 0 && '✦ Draw a Plot'}
+            </button>
+            {/* Validate button - appears when in drawing mode with any points */}
+            {isDrawingMode && parcelCoords.length > 0 && (
+              <button
+                onClick={() => {
+                  setIsDrawingValidated(true);
+                  setActiveModal('add_plot');
+                }}
+                style={{
+                  padding: '8px 14px',
+                  background: '#16a34a',
+                  color: 'white',
+                  border: 'none',
+                  borderRadius: '8px',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  fontSize: '13px',
+                  fontWeight: 600,
+                  boxShadow: '0 2px 5px rgba(0,0,0,0.2)',
+                }}
+              >
+                <Check size={14} /> ✅ Validate Plot
+              </button>
+            )}
+            {/* Eraser button - shows when drawing mode */}
+            {isDrawingMode && (
+              <button
+                onClick={() => setIsEraserMode(!isEraserMode)}
+                style={{
+                  padding: '8px 14px',
+                  background: isEraserMode ? '#dc2626' : 'white',
+                  color: isEraserMode ? 'white' : '#0f172a',
+                  border: '1px solid #e2e8f0',
+                  borderRadius: '8px',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  fontSize: '13px',
+                  fontWeight: 500,
+                }}
+              >
+                <Eraser size={14} /> {isEraserMode ? 'Eraser On' : 'Eraser'}
+              </button>
+            )}
+            {/* Undo button - shows when drawing mode */}
+            {isDrawingMode && (
+              <button
+                onClick={() => setParcelCoords(parcelCoords.slice(0, -1))}
+                disabled={parcelCoords.length === 0}
+                style={{
+                  padding: '8px 14px',
+                  background: 'white',
+                  color: '#0f172a',
+                  border: '1px solid #e2e8f0',
+                  borderRadius: '8px',
+                  cursor: parcelCoords.length === 0 ? 'not-allowed' : 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  fontSize: '13px',
+                  fontWeight: 500,
+                  opacity: parcelCoords.length === 0 ? 0.5 : 1,
+                }}
+              >
+                <Undo2 size={14} /> ↺ Undo
+              </button>
+            )}
+            {/* Clear button - shows when drawing mode */}
+            {isDrawingMode && (
+              <button
+                onClick={() => { setParcelCoords([]); setParcelArea(0); setIsEraserMode(false); }}
+                disabled={parcelCoords.length === 0}
+                style={{
+                  padding: '8px 14px',
+                  background: '#fee2e2',
+                  color: '#dc2626',
+                  border: '1px solid #fecaca',
+                  borderRadius: '8px',
+                  cursor: parcelCoords.length === 0 ? 'not-allowed' : 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  fontSize: '13px',
+                  fontWeight: 500,
+                  opacity: parcelCoords.length === 0 ? 0.5 : 1,
+                }}
+              >
+                <Trash2 size={14} /> 🗑️ Clear
+              </button>
+            )}
+          </div>
+          <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+            {/* Zoom controls - placed left of Reduce button */}
+            <div style={{ display: 'flex', gap: '4px', background: 'rgba(241, 245, 249, 0.8)', borderRadius: '8px', padding: '4px' }}>
+              <button 
+                style={{ ...styles.viewBtn, background: 'transparent', color: '#000000', padding: '8px 10px' }}
+                onClick={() => {
+                  const map = mapRef.current;
+                  if (map) {
+                    map.setZoom(map.getZoom() + 1);
+                  }
+                }}
+                title="Zoom In"
+              >
+                <Plus size={16} />
+              </button>
+              <button 
+                style={{ ...styles.viewBtn, background: 'transparent', color: '#000000', padding: '8px 10px' }}
+                onClick={() => {
+                  const map = mapRef.current;
+                  if (map) {
+                    map.setZoom(map.getZoom() - 1);
+                  }
+                }}
+                title="Zoom Out"
+              >
+                <Minus size={16} />
+              </button>
+            </div>
+            <button
+              onClick={handleFullscreenToggle}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '8px 16px',
+                background: '#166534',
+                border: '1px solid #e2e8f0',
+                borderRadius: '8px',
+                cursor: 'pointer',
+                color: 'white',
+                fontWeight: 500,
+                fontSize: '13px',
+              }}
+            >
+              <Minimize2 size={14} /> Reduce
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Stats cards - Hide in fullscreen mode */}
+      {!isFullscreen && (
       <div style={{ 
         display: 'grid', 
         gridTemplateColumns: 'repeat(4, 1fr)', 
@@ -717,22 +991,61 @@ const MyPlotManager = ({ plots, onPlotAdd, onPlotDelete, onPlotUpdate }: { plots
           onMouseEnter={(e) => e.currentTarget.style.transform = 'scale(1.02)'}
           onMouseLeave={(e) => e.currentTarget.style.transform = 'scale(1)'}
         >
-          <p style={{ margin: '0 0 4px', fontSize: '14px', color: '#064e3b', fontWeight: 600, textTransform: 'uppercase' }}>Health</p>
+          <p style={{ margin: '0 0 4px', fontSize: '14px', color: '#064e3b', fontWeight: 600, textTransform: 'uppercase' }}>HEALTH</p>
           <p style={{ margin: 0, fontSize: '36px', fontWeight: 700, color: '#064e3b' }}>{plots.length > 0 ? Math.round(plots.reduce((sum: number, p: Plot) => sum + p.healthScore, 0) / plots.length) : 0}%</p>
         </div>
+        <div 
+          style={{ 
+            ...styles.card,
+            background: 'rgba(255, 255, 255, 0.8)',
+            backdropFilter: 'blur(20px)',
+            WebkitBackdropFilter: 'blur(20px)',
+            border: '1px solid rgba(255, 255, 255, 0.5)',
+            cursor: 'pointer',
+            transition: 'transform 0.2s ease',
+          }}
+          onClick={() => setActiveModal('stats-produits')}
+          onMouseEnter={(e) => e.currentTarget.style.transform = 'scale(1.02)'}
+          onMouseLeave={(e) => e.currentTarget.style.transform = 'scale(1)'}
+        >
+          <p style={{ margin: '0 0 4px', fontSize: '14px', color: '#064e3b', fontWeight: 600, textTransform: 'uppercase' }}>Product repartition</p>
+          {plots.length > 0 ? (
+            <>
+              {(() => {
+                const cropDistribution: Record<string, number> = {};
+                plots.forEach((p: Plot) => {
+                  const cropType = p.crop || 'Unknown';
+                  cropDistribution[cropType] = (cropDistribution[cropType] || 0) + 1;
+                });
+                const sortedCrops = Object.entries(cropDistribution).sort((a, b) => b[1] - a[1]);
+                const topCrop = sortedCrops[0];
+                return (
+                  <>
+                    <p style={{ margin: 0, fontSize: '18px', fontWeight: 700, color: '#064e3b' }}>{topCrop[0]}</p>
+                    <p style={{ margin: 0, fontSize: '14px', color: '#059669' }}>({topCrop[1]} plots)</p>
+                  </>
+                );
+              })()}
+            </>
+          ) : (
+            <p style={{ margin: 0, fontSize: '36px', fontWeight: 700, color: '#064e3b' }}>0</p>
+          )}
+        </div>
       </div>
+      )}
 
-      {/* Map Controls - Below Sort, Above Map */}
+      {/* Map Controls - Below Sort, Above Map - Only show in normal mode */}
+      {!isFullscreen && (
       <div style={{ display: 'flex', gap: '12px', marginBottom: '16px', flexWrap: 'wrap', alignItems: 'center' }}>
         <div style={{ display: 'flex', gap: '4px', background: '#f1f5f9', borderRadius: '8px', padding: '4px' }}>
           <button 
-            style={{ ...styles.viewBtn, background: view === 'grid' ? 'white' : 'transparent', boxShadow: view === 'grid' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none', padding: '8px 12px' }} 
+            style={{ ...styles.viewBtn, background: view === 'grid' ? '#166534' : 'transparent', color: view === 'grid' ? 'white' : '#000000', boxShadow: view === 'grid' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none', padding: '8px 12px' }} 
             onClick={() => setView('grid')}
           >
             <Grid size={14} /> Grid
           </button>
           <button 
-            style={{ ...styles.viewBtn, background: view === 'map' ? 'white' : 'transparent', boxShadow: view === 'map' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none', padding: '8px 12px' }} 
+            style={{ ...styles.viewBtn, background: view === 'map' ? '#166534' : 'transparent', color: view === 'map' ? 'white' : '#000000', boxShadow: view === 'map' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none', padding: '8px 12px' }} 
             onClick={() => setView('map')}
           >
             <MapIcon size={14} /> Map
@@ -740,19 +1053,36 @@ const MyPlotManager = ({ plots, onPlotAdd, onPlotDelete, onPlotUpdate }: { plots
         </div>
         <div style={{ display: 'flex', gap: '4px', background: '#f1f5f9', borderRadius: '8px', padding: '4px' }}>
           <button 
-            style={{ ...styles.viewBtn, background: mapLayer === 'street' ? 'white' : 'transparent', boxShadow: mapLayer === 'street' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none', padding: '8px 12px' }} 
+            style={{ ...styles.viewBtn, background: mapLayer === 'street' ? '#166534' : 'transparent', color: mapLayer === 'street' ? 'white' : '#000000', boxShadow: mapLayer === 'street' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none', padding: '8px 12px' }} 
             onClick={() => setMapLayer('street')}
           >
             <MapIcon size={14} /> Street
           </button>
           <button 
-            style={{ ...styles.viewBtn, background: mapLayer === 'satellite' ? 'white' : 'transparent', boxShadow: mapLayer === 'satellite' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none', padding: '8px 12px' }} 
+            style={{ ...styles.viewBtn, background: mapLayer === 'satellite' ? '#166534' : 'transparent', color: mapLayer === 'satellite' ? 'white' : '#000000', boxShadow: mapLayer === 'satellite' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none', padding: '8px 12px' }} 
             onClick={() => setMapLayer('satellite')}
           >
             <Satellite size={14} /> Satellite
           </button>
-
         </div>
+        <button
+          onClick={handleFullscreenToggle}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '6px',
+            padding: '8px 16px',
+            background: isFullscreen ? '#166534' : 'white',
+            border: '1px solid #e2e8f0',
+            borderRadius: '8px',
+            cursor: 'pointer',
+            color: isFullscreen ? 'white' : '#0f172a',
+            fontWeight: 500,
+            fontSize: '14px',
+          }}
+        >
+          {isFullscreen ? <><Minimize2 size={14} /> Reduce</> : <><Maximize2 size={14} /> Fullscreen</>}
+        </button>
         <button 
           onClick={() => { 
             if (!isDrawingMode && parcelCoords.length === 0) {
@@ -882,9 +1212,26 @@ const MyPlotManager = ({ plots, onPlotAdd, onPlotDelete, onPlotUpdate }: { plots
         )}
         {/* Add Plot button REMOVED - integrated into Draw a Plot flow */}
       </div>
+      )}
 
       {view === 'map' ? (
-        <div style={styles.mapContainer}>
+        <div style={{
+          ...styles.mapContainer,
+          position: isFullscreen ? 'fixed' : 'relative',
+          top: isFullscreen ? 0 : 'auto',
+          left: isFullscreen ? 0 : 'auto',
+          right: isFullscreen ? 0 : 'auto',
+          bottom: isFullscreen ? 0 : 'auto',
+          width: isFullscreen ? '100vw' : '100%',
+          height: isFullscreen ? '100vh' : '600px',
+          borderRadius: isFullscreen ? 0 : '12px',
+          border: isFullscreen ? 'none' : '1px solid #e2e8f0',
+          marginTop: isFullscreen ? 0 : '0',
+          marginLeft: isFullscreen ? 0 : '0',
+          marginRight: isFullscreen ? 0 : '0',
+          zIndex: isFullscreen ? 9998 : 'auto',
+          transition: 'all 0.3s ease',
+        }}>
           
 
           <MapContainer 
@@ -1046,7 +1393,24 @@ const MyPlotManager = ({ plots, onPlotAdd, onPlotDelete, onPlotUpdate }: { plots
           </MapContainer>
         </div>
       ) : view === '3d' ? (
-        <div style={{ ...styles.mapContainer, background: '#0f172a', padding: '20px' }}>
+        <div style={{ 
+          ...styles.mapContainer, 
+          background: '#0f172a', 
+          padding: '20px',
+          position: isFullscreen ? 'fixed' : 'relative',
+          top: isFullscreen ? 0 : 'auto',
+          left: isFullscreen ? 0 : 'auto',
+          right: isFullscreen ? 0 : 'auto',
+          bottom: isFullscreen ? 0 : 'auto',
+          width: isFullscreen ? '100vw' : '100%',
+          height: isFullscreen ? '100vh' : '600px',
+          borderRadius: isFullscreen ? 0 : '12px',
+          border: isFullscreen ? 'none' : '1px solid #e2e8f0',
+          marginTop: isFullscreen ? 0 : '0',
+          marginLeft: isFullscreen ? 0 : '0',
+          marginRight: isFullscreen ? 0 : '0',
+          zIndex: isFullscreen ? 9998 : 'auto',
+        }}>
           <div style={{ textAlign: 'center', marginBottom: '24px' }}>
             <h2 style={{ fontSize: '24px', fontWeight: 300, color: 'white', marginBottom: '8px' }}>3D Terrain View</h2>
             <p style={{ color: '#94a3b8', fontSize: '14px' }}>Interactive 3D visualization of your agricultural plots</p>
@@ -1088,7 +1452,7 @@ const MyPlotManager = ({ plots, onPlotAdd, onPlotDelete, onPlotUpdate }: { plots
           <p style={{ margin: 0, color: '#64748b' }}>Try adjusting your filters or add a new plot</p>
         </div>
       ) : (
-        <PlotCardsGrid>
+        <PlotCardsGrid isFullscreen={isFullscreen}>
           {filteredPlots.map((plot: Plot) => (
             <div key={plot.id} style={{ position: 'relative' }}>
               <PlotCard
@@ -1448,20 +1812,18 @@ const MyPlotManager = ({ plots, onPlotAdd, onPlotDelete, onPlotUpdate }: { plots
               <div style={{ marginBottom: '16px' }}>
                 <label style={{ display: 'block', fontSize: '12px', fontWeight: 500, color: 'rgba(255,255,255,0.85)', marginBottom: '6px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Photo</label>
                 <div 
-                  onClick={() => fileInputRef.current?.click()}
                   style={{ 
                     border: '2px dashed rgba(255,255,255,0.3)', 
                     borderRadius: '10px', 
-                    padding: '24px', 
+                    padding: '16px', 
                     textAlign: 'center',
-                    cursor: 'pointer',
                     background: 'rgba(255,255,255,0.1)',
                     backdropFilter: 'blur(10px)',
                     transition: 'all 0.2s ease'
                   }}
                 >
                   {newPlotPhoto ? (
-                    <div style={{ position: 'relative' }}>
+                    <div style={{ position: 'relative', marginBottom: '12px' }}>
                       <img src={newPlotPhoto} alt="Plot" style={{ maxWidth: '100%', maxHeight: '150px', borderRadius: '8px' }} />
                       <button 
                         onClick={(e) => { e.stopPropagation(); setNewPlotPhoto(''); }}
@@ -1471,15 +1833,48 @@ const MyPlotManager = ({ plots, onPlotAdd, onPlotDelete, onPlotUpdate }: { plots
                       </button>
                     </div>
                   ) : (
-                    <div>
+                    <div style={{ marginBottom: '12px' }}>
                       <Camera size={32} color="rgba(255,255,255,0.6)" style={{ marginBottom: '8px' }} />
-                      <p style={{ margin: 0, fontSize: '14px', color: 'rgba(255,255,255,0.7)', fontWeight: 300 }}>Click to upload photo</p>
+                      <p style={{ margin: 0, fontSize: '14px', color: 'rgba(255,255,255,0.7)', fontWeight: 300 }}>No photo selected</p>
                     </div>
                   )}
+                  
+                  <div style={{ display: 'flex', gap: '8px', justifyContent: 'center' }}>
+                     <button
+                        onClick={() => cameraInputRef.current?.click()}
+                        style={{ padding: '8px 12px', background: 'rgba(255,255,255,0.2)', border: '1px solid rgba(255,255,255,0.3)', borderRadius: '6px', color: 'white', fontSize: '12px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
+                     >
+                        <Camera size={14} /> Take Photo
+                     </button>
+                     <button
+                        onClick={() => fileInputRef.current?.click()}
+                        style={{ padding: '8px 12px', background: 'rgba(255,255,255,0.2)', border: '1px solid rgba(255,255,255,0.3)', borderRadius: '6px', color: 'white', fontSize: '12px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
+                     >
+                        <Upload size={14} /> Upload/Select
+                     </button>
+                  </div>
+
                   <input 
                     type="file" 
                     accept="image/*" 
                     ref={fileInputRef} 
+                    style={{ display: 'none' }}
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) {
+                        const reader = new FileReader();
+                        reader.onloadend = () => {
+                          setNewPlotPhoto(reader.result as string);
+                        };
+                        reader.readAsDataURL(file);
+                      }
+                    }}
+                  />
+                  <input 
+                    type="file" 
+                    accept="image/*" 
+                    capture="environment"
+                    ref={cameraInputRef} 
                     style={{ display: 'none' }}
                     onChange={(e) => {
                       const file = e.target.files?.[0];
@@ -2225,18 +2620,16 @@ const MyPlotManager = ({ plots, onPlotAdd, onPlotDelete, onPlotUpdate }: { plots
             <div style={{ marginBottom: '16px' }}>
               <label style={styles.label}>Photo</label>
               <div 
-                onClick={() => editFileInputRef.current?.click()}
                 style={{ 
                   border: '2px dashed #e2e8f0', 
                   borderRadius: '10px', 
-                  padding: '24px', 
+                  padding: '16px', 
                   textAlign: 'center',
-                  cursor: 'pointer',
                   background: '#f8fafc'
                 }}
               >
                 {editPlotPhoto ? (
-                  <div style={{ position: 'relative' }}>
+                  <div style={{ position: 'relative', marginBottom: '12px' }}>
                     <img src={editPlotPhoto} alt="Plot" style={{ maxWidth: '100%', maxHeight: '150px', borderRadius: '8px' }} />
                     <button 
                       onClick={(e) => { e.stopPropagation(); setEditPlotPhoto(''); }}
@@ -2246,15 +2639,48 @@ const MyPlotManager = ({ plots, onPlotAdd, onPlotDelete, onPlotUpdate }: { plots
                     </button>
                   </div>
                 ) : (
-                  <div>
+                  <div style={{ marginBottom: '12px' }}>
                     <Camera size={32} color="#94a3b8" style={{ marginBottom: '8px' }} />
-                    <p style={{ margin: 0, fontSize: '14px', color: '#64748b', fontWeight: 300 }}>Click to upload photo</p>
+                    <p style={{ margin: 0, fontSize: '14px', color: '#64748b', fontWeight: 300 }}>No photo selected</p>
                   </div>
                 )}
+                
+                <div style={{ display: 'flex', gap: '8px', justifyContent: 'center' }}>
+                   <button
+                      onClick={() => editCameraInputRef.current?.click()}
+                      style={{ padding: '8px 12px', background: '#e2e8f0', border: '1px solid #cbd5e1', borderRadius: '6px', color: '#475569', fontSize: '12px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
+                   >
+                      <Camera size={14} /> Take Photo
+                   </button>
+                   <button
+                      onClick={() => editFileInputRef.current?.click()}
+                      style={{ padding: '8px 12px', background: '#e2e8f0', border: '1px solid #cbd5e1', borderRadius: '6px', color: '#475569', fontSize: '12px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
+                   >
+                      <Upload size={14} /> Upload/Select
+                   </button>
+                </div>
+
                 <input 
                   type="file" 
                   accept="image/*" 
                   ref={editFileInputRef} 
+                  style={{ display: 'none' }}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) {
+                      const reader = new FileReader();
+                      reader.onloadend = () => {
+                        setEditPlotPhoto(reader.result as string);
+                      };
+                      reader.readAsDataURL(file);
+                    }
+                  }}
+                />
+                <input 
+                  type="file" 
+                  accept="image/*" 
+                  capture="environment"
+                  ref={editCameraInputRef} 
                   style={{ display: 'none' }}
                   onChange={(e) => {
                     const file = e.target.files?.[0];
@@ -2366,8 +2792,7 @@ const MyPlotManager = ({ plots, onPlotAdd, onPlotDelete, onPlotUpdate }: { plots
               {plots.filter((p: Plot) => p.status === 'In Culture').map((plot: Plot) => (
                 <div key={plot.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 0', borderBottom: '1px solid #e2e8f0' }}>
                   <div>
-                    <span style={{ fontWeight: 300 }}>{plot.crop}</span>
-                    <span style={{ marginLeft: '8px', fontSize: '12px', color: '#64748b' }}>({plot.variety})</span>
+                    <span style={{ fontWeight: 600 }}>{plot.farmerName} {plot.farmerSurname}</span>
                   </div>
                   <span style={{ fontWeight: 300 }}>{plot.sizeHa} Ha</span>
                 </div>
@@ -2392,20 +2817,120 @@ const MyPlotManager = ({ plots, onPlotAdd, onPlotDelete, onPlotUpdate }: { plots
               {plots.map((plot: Plot) => (
                 <div key={plot.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 0', borderBottom: '1px solid #e2e8f0' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                    <div style={{ width: '32px', height: '32px', borderRadius: '50%', background: plot.healthScore >= 80 ? '#22c55e' : plot.healthScore >= 60 ? '#eab308' : '#ef4444', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontSize: '12px', fontWeight: 300 }}>
-                      {plot.healthScore}
+                    <div style={{ width: '40px', height: '40px', borderRadius: '50%', background: plot.healthScore >= 80 ? '#22c55e' : plot.healthScore >= 60 ? '#eab308' : '#ef4444', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontSize: '12px', fontWeight: 600 }}>
+                      {plot.healthScore}%
                     </div>
                     <div>
-                      <p style={{ margin: 0, fontWeight: 300 }}>{plot.farmerName} {plot.farmerSurname}</p>
-                      <p style={{ margin: '2px 0 0', fontSize: '12px', color: '#64748b' }}>{plot.crop}</p>
+                      <p style={{ margin: 0, fontWeight: 600 }}>{plot.farmerName} {plot.farmerSurname}</p>
+                      <p style={{ margin: '2px 0 0', fontSize: '12px', color: '#64748b' }}>{plot.crop} ({plot.variety}) • {plot.sizeHa} Ha</p>
                     </div>
                   </div>
-                  <span style={{ fontWeight: 300, color: plot.healthScore >= 80 ? '#166534' : plot.healthScore >= 60 ? '#ca8a04' : '#dc2626' }}>
+                  <span style={{ fontWeight: 600, color: plot.healthScore >= 80 ? '#166534' : plot.healthScore >= 60 ? '#ca8a04' : '#dc2626' }}>
                     {getScoreLabel(plot.healthScore)}
                   </span>
                 </div>
               ))}
             </div>
+          </div>
+        </div>
+      )}
+
+      {activeModal === 'stats-produits' && (
+        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }} onClick={() => setActiveModal('none')}>
+          <div style={{ background: 'white', padding: '32px', borderRadius: '16px', maxWidth: '600px', width: '90%' }} onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
+              <h2 style={{ fontSize: '24px', fontWeight: 300, margin: 0 }}>Product Distribution</h2>
+              <button onClick={() => setActiveModal('none')} style={styles.iconButton}><X size={20} /></button>
+            </div>
+            
+            {/* Product Distribution Stats */}
+            {(() => {
+              const cropDistribution: Record<string, number> = {};
+              plots.forEach((p: Plot) => {
+                const cropType = p.crop || 'Unknown';
+                cropDistribution[cropType] = (cropDistribution[cropType] || 0) + 1;
+              });
+              const sortedCrops = Object.entries(cropDistribution).sort((a, b) => b[1] - a[1]);
+              const total = Object.values(cropDistribution).reduce((a, b) => a + b, 0);
+              
+              return (
+                <div>
+                  <div style={{ marginBottom: '24px', padding: '16px', background: '#f0fdf4', borderRadius: '12px' }}>
+                    <p style={{ fontSize: '48px', fontWeight: 300, margin: 0, color: '#166534' }}>{total}</p>
+                    <p style={{ margin: '8px 0 0', color: '#64748b' }}>Total des parcelles créées</p>
+                  </div>
+                  
+                  {sortedCrops.length > 0 ? (
+                    <div style={{ marginBottom: '24px' }}>
+                      <p style={{ fontSize: '14px', fontWeight: 600, color: '#64748b', marginBottom: '12px' }}>TYPES DE PRODUITS</p>
+                      {sortedCrops.map(([crop, count]) => (
+                        <div key={crop} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 0', borderBottom: '1px solid #e2e8f0' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                            <div style={{ 
+                              width: '32px', 
+                              height: '32px', 
+                              borderRadius: '8px', 
+                              background: getCropColorByName(crop) || '#64748b',
+                              display: 'flex', 
+                              alignItems: 'center', 
+                              justifyContent: 'center', 
+                              color: 'white', 
+                              fontSize: '12px', 
+                              fontWeight: 600 
+                            }}>
+                              {count}
+                            </div>
+                            <div>
+                              <p style={{ margin: 0, fontWeight: 300 }}>{crop}</p>
+                              <p style={{ margin: '2px 0 0', fontSize: '12px', color: '#64748b' }}>{((count / total) * 100).toFixed(1)}%</p>
+                            </div>
+                          </div>
+                          <div style={{ width: '100px', height: '8px', background: '#e2e8f0', borderRadius: '4px', overflow: 'hidden' }}>
+                            <div style={{ 
+                              width: `${(count / total) * 100}%`, 
+                              height: '100%', 
+                              background: getCropColorByName(crop) || '#64748b',
+                              borderRadius: '4px'
+                            }} />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div style={{ marginBottom: '24px', padding: '24px', textAlign: 'center', background: '#f8fafc', borderRadius: '12px' }}>
+                      <p style={{ margin: 0, color: '#64748b' }}>Aucun produit enregistré</p>
+                      <p style={{ margin: '8px 0 0', fontSize: '12px', color: '#94a3b8' }}>Créez votre première parcelle pour voir la répartition</p>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
+            
+            {/* Create Plot Button - removed per user request */}
+            {/* <button 
+              onClick={() => {
+                setActiveModal('none');
+                setIsDrawingMode(true);
+              }}
+              style={{
+                width: '100%',
+                padding: '16px',
+                background: '#166534',
+                color: 'white',
+                border: 'none',
+                borderRadius: '12px',
+                fontSize: '16px',
+                fontWeight: 600,
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '8px',
+                marginTop: '16px'
+              }}
+            >
+              <Plus size={20} /> Créer une nouvelle parcelle
+            </button> */}
           </div>
         </div>
       )}

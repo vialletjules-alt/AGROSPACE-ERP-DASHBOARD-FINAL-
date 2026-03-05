@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { 
-  Mail, Phone, MapPin, Send, User, MessageSquare, 
+  Mail, Phone, MapPin, User, MessageSquare, 
   Building, Clock, Globe, ExternalLink, Search, Filter,
-  Briefcase, GraduationCap, Factory, Truck, Leaf, Warehouse, X
+  Briefcase, GraduationCap, Factory, Truck, Leaf, Warehouse, X,
+  ChevronDown, ChevronUp
 } from 'lucide-react';
 
 // Ethiopian Agricultural Authority Contacts
@@ -10,7 +11,7 @@ interface AuthorityContact {
   id: string;
   name: string;
   organization: string;
-  type: 'government' | 'university' | 'cooperative' | 'supplier' | 'processor' | 'logistics' | 'research';
+  type: 'government' | 'university' | 'cooperative' | 'supplier' | 'processor' | 'logistics' | 'research' | 'agronomist';
   region: string;
   phone: string;
   email?: string;
@@ -20,6 +21,18 @@ interface AuthorityContact {
 }
 
 const authorityContacts: AuthorityContact[] = [
+  // Agronomists (10)
+  { id: 'a1', name: 'Dr. Tadesse Gemeda', organization: 'Ethiopian Institute of Agricultural Research', type: 'agronomist', region: 'Addis Ababa', phone: '+251 91 123 4567', email: 'tadesse.g@eiar.gov.et', address: 'Addis Ababa, Ethiopia', services: ['Crop Science', 'Soil Management', 'Research'] },
+  { id: 'a2', name: 'Dr. Meseret Tsegaye', organization: 'Ministry of Agriculture', type: 'agronomist', region: 'Addis Ababa', phone: '+251 91 234 5678', email: 'meseret.t@moa.gov.et', address: 'Addis Ababa, Ethiopia', services: ['Extension Services', 'Crop Production', 'Training'] },
+  { id: 'a3', name: 'Prof. Bekele Hundie', organization: 'Addis Ababa University', type: 'agronomist', region: 'Addis Ababa', phone: '+251 91 345 6789', email: 'bekele.h@aau.edu.et', address: 'Addis Ababa, Ethiopia', services: ['Agronomy Research', 'Teaching', 'Consulting'] },
+  { id: 'a4', name: 'Dr. Almaz Ayele', organization: 'Ethiopian Agricultural Transformation Agency', type: 'agronomist', region: 'Addis Ababa', phone: '+251 91 456 7890', email: 'almaz.a@ata.gov.et', address: 'Addis Ababa, Ethiopia', services: ['Sustainable Agriculture', 'Policy', 'Innovation'] },
+  { id: 'a5', name: 'Dr. Worku Tessema', organization: 'Ethiopian Coffee and Tea Authority', type: 'agronomist', region: 'Addis Ababa', phone: '+251 91 567 8901', email: 'worku.t@ecta.gov.et', address: 'Addis Ababa, Ethiopia', services: ['Coffee Agronomy', 'Quality Improvement', 'Research'] },
+  { id: 'a6', name: 'Dr. Yetneberk Kassie', organization: 'International Livestock Research Institute', type: 'agronomist', region: 'Addis Ababa', phone: '+251 91 678 9012', email: 'y.kassie@ilri.org', address: 'Addis Ababa, Ethiopia', services: ['Forage Agronomy', 'Livestock Feed', 'Research'] },
+  { id: 'a7', name: 'Dr. Tamirat Bekele', organization: 'Ethiopian Biodiversity Institute', type: 'agronomist', region: 'Addis Ababa', phone: '+251 91 789 0123', email: 'tamirat.b@ebi.gov.et', address: 'Addis Ababa, Ethiopia', services: ['Crop Diversity', 'Seed Conservation', 'Research'] },
+  { id: 'a8', name: 'Dr. Enyew Adgo', organization: 'Bahir Dar University', type: 'agronomist', region: 'Addis Ababa', phone: '+251 91 890 1234', email: 'enyew.a@bdu.edu.et', address: 'Addis Ababa, Ethiopia', services: ['Soil Science', 'Water Management', 'Research'] },
+  { id: 'a9', name: 'Dr. Frehiwot Mulugeta', organization: 'Ethiopian Horticulture Development', type: 'agronomist', region: 'Addis Ababa', phone: '+251 91 901 2345', email: 'frehiwot.m@ehda.gov.et', address: 'Addis Ababa, Ethiopia', services: ['Horticulture', 'Greenhouse Management', 'Training'] },
+  { id: 'a10', name: 'Dr. Getachew Sime', organization: 'CGIAR Ethiopia', type: 'agronomist', region: 'Addis Ababa', phone: '+251 91 012 3456', email: 'g.sime@cgiar.org', address: 'Addis Ababa, Ethiopia', services: ['Climate-Smart Agriculture', 'Research', 'Consulting'] },
+
   // Government Agencies (15)
   { id: '1', name: 'Dr. Fikadu Digafe', organization: 'Ministry of Agriculture', type: 'government', region: 'Addis Ababa', phone: '+251 11 551 0111', email: 'info@moa.gov.et', website: 'www.moa.gov.et', address: 'Addis Ababa, Ethiopia', services: ['Policy', 'Subsidies', 'Extension Services'] },
   { id: '2', name: 'Dr. Mulugeta Duguma', organization: 'Ethiopian Agricultural Authority', type: 'government', region: 'Addis Ababa', phone: '+251 11 646 0099', address: 'Addis Ababa, Ethiopia', services: ['Certification', 'Quality Control', 'Export'] },
@@ -49,28 +62,6 @@ const authorityContacts: AuthorityContact[] = [
   { id: '24', name: 'Prof. Ketema Bizu', organization: 'Debre Berhan University', type: 'university', region: 'Amhara', phone: '+251 23 444 0111', address: 'Debre Berhan, Ethiopia', services: ['Animal Science', 'Veterinary'] },
   { id: '25', name: 'Prof. Solomon Yilma', organization: 'Gondar University', type: 'university', region: 'Amhara', phone: '+251 58 114 0111', address: 'Gondar, Ethiopia', services: ['Agriculture', 'Natural Resources'] },
 
-  // Input Suppliers (10)
-  { id: '26', name: 'Mr. Million Belay', organization: 'Ethiopian Seed Enterprise', type: 'supplier', region: 'Addis Ababa', phone: '+251 11 646 0222', address: 'Addis Ababa, Ethiopia', services: ['Seeds', 'Planting Materials'] },
-  { id: '27', name: 'Mr. Bekele Gutema', organization: 'Oromia Seed Enterprise', type: 'supplier', region: 'Oromia', phone: '+251 11 551 1222', address: 'Addis Ababa, Ethiopia', services: ['Seeds', 'Crops', 'Varieties'] },
-  { id: '28', name: 'Mr. Tadesse Bacha', organization: 'Amhara Seed Enterprise', type: 'supplier', region: 'Amhara', phone: '+251 23 205 0123', address: 'Bahir Dar, Ethiopia', services: ['Seeds', 'Consultation'] },
-  { id: '29', name: 'Mr. Zenebe Mekonnen', organization: 'Ethiopia Fertilizer Association', type: 'supplier', region: 'Addis Ababa', phone: '+251 11 551 2333', address: 'Addis Ababa, Ethiopia', services: ['Fertilizers', 'Agrochemicals'] },
-  { id: '30', name: 'Mr. Yohaness Kassa', organization: 'Adey Fertilizer PLC', type: 'supplier', region: 'Addis Ababa', phone: '+251 11 551 3444', address: 'Addis Ababa, Ethiopia', services: ['Fertilizers', 'Distribution'] },
-  { id: '31', name: 'Mr. Gizachew Abebe', organization: 'Ethio Agrochemical', type: 'supplier', region: 'Addis Ababa', phone: '+251 11 551 4555', address: 'Addis Ababa, Ethiopia', services: ['Pesticides', 'Herbicides'] },
-  { id: '32', name: 'Mrs. Hiwot Tadesse', organization: 'Green Ethiopia Agricultural Inputs', type: 'supplier', region: 'Addis Ababa', phone: '+251 11 551 5666', address: 'Addis Ababa, Ethiopia', services: ['Seeds', 'Fertilizers', 'Tools'] },
-  { id: '33', name: 'Mr. Alemu Deme', organization: 'Tiruneh Agricultural Machinery', type: 'supplier', region: 'Addis Ababa', phone: '+251 11 551 6777', address: 'Addis Ababa, Ethiopia', services: ['Machinery', 'Equipment', 'Spare Parts'] },
-  { id: '34', name: 'Mr. Mohammed Seid', organization: 'East Africa Agricultural Inputs', type: 'supplier', region: 'Addis Ababa', phone: '+251 11 551 7888', address: 'Addis Ababa, Ethiopia', services: ['Irrigation Equipment', 'Seeds'] },
-  { id: '35', name: 'Mr. Tessema Negash', organization: 'Ethiopian Veterinary Supply', type: 'supplier', region: 'Addis Ababa', phone: '+251 11 551 8999', address: 'Addis Ababa, Ethiopia', services: ['Veterinary Drugs', 'Vaccines'] },
-
-  // Processors & Exporters (8)
-  { id: '36', name: 'Mr. Teshome Lemma', organization: 'Ethiopian Coffee Exporters Association', type: 'processor', region: 'Addis Ababa', phone: '+251 11 551 9000', address: 'Addis Ababa, Ethiopia', services: ['Coffee Export', 'Quality', 'Market'] },
-  { id: '37', name: 'Mr. Dawit Kidane', organization: 'ECC Coffee Processors', type: 'processor', region: 'Oromia', phone: '+251 91 123 4501', address: 'Jimma, Ethiopia', services: ['Coffee Processing', 'Export'] },
-  { id: '38', name: 'Mrs. Tigist Bekele', organization: 'Sunshine Flour Mills', type: 'processor', region: 'Addis Ababa', phone: '+251 11 551 1234', address: 'Addis Ababa, Ethiopia', services: ['Wheat Processing', 'Flour'] },
-  { id: '39', name: 'Mr. Assefa Desalegn', organization: 'Ethiopia Fruit Export PLC', type: 'processor', region: 'SNNPR', phone: '+251 91 234 5678', address: 'Hawassa, Ethiopia', services: ['Fruit Export', 'Avocado', 'Mango'] },
-  { id: '40', name: 'Mr. Kebede Abate', organization: 'Ethiopian Sesame Processors', type: 'processor', region: 'Addis Ababa', phone: '+251 11 551 2345', address: 'Addis Ababa, Ethiopia', services: ['Sesame Processing', 'Export'] },
-  { id: '41', name: 'Mrs. Liul Fikadu', organization: 'Enset Processing Cooperative', type: 'processor', region: 'SNNPR', phone: '+251 92 345 6789', address: 'SNNPR, Ethiopia', services: ['Enset Products', 'Processing'] },
-  { id: '42', name: 'Mr. Chala Dibaba', organization: 'Ethiopia Leather Export', type: 'processor', region: 'Addis Ababa', phone: '+251 11 551 3456', address: 'Addis Ababa, Ethiopia', services: ['Leather', 'Livestock Products'] },
-  { id: '43', name: 'Mr. Bedada Jifar', organization: 'National Oil Seeds Processing', type: 'processor', region: 'Amhara', phone: '+251 91 456 7890', address: 'Gondar, Ethiopia', services: ['Oil Seeds', 'Processing'] },
-
   // Cooperatives (7)
   { id: '44', name: 'Mr. Olkeba Lema', organization: 'Oromia Coffee Cooperative Union', type: 'cooperative', region: 'Oromia', phone: '+251 91 567 8901', address: 'Adama, Ethiopia', services: ['Coffee', 'Marketing', 'Export'] },
   { id: '45', name: 'Mr. Merga Belay', organization: 'Amhara Coffee Cooperative', type: 'cooperative', region: 'Amhara', phone: '+251 91 678 9012', address: 'Bahir Dar, Ethiopia', services: ['Coffee', 'Training', 'Marketing'] },
@@ -81,9 +72,10 @@ const authorityContacts: AuthorityContact[] = [
   { id: '50', name: 'Mrs. Wubit Yirga', organization: 'Sidama Coffee Producers Cooperative', type: 'cooperative', region: 'SNNPR', phone: '+251 96 123 4567', address: 'Wolaita Sodo, Ethiopia', services: ['Coffee', 'Organic', 'Fair Trade'] },
 ];
 
-const contactTypes = ['all', 'government', 'university', 'cooperative', 'supplier', 'processor'];
+const contactTypes = ['all', 'agronomist', 'government', 'university', 'cooperative'];
 
 const typeIcons: Record<string, any> = {
+  agronomist: User,
   government: Briefcase,
   university: GraduationCap,
   cooperative: Building,
@@ -94,24 +86,10 @@ const typeIcons: Record<string, any> = {
 };
 
 const Contact: React.FC = () => {
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    phone: '',
-    subject: '',
-    message: '',
-    department: 'general',
-  });
-  const [submitted, setSubmitted] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterType, setFilterType] = useState('all');
   const [selectedContact, setSelectedContact] = useState<AuthorityContact | null>(null);
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setSubmitted(true);
-    setTimeout(() => setSubmitted(false), 3000);
-  };
+  const [showStats, setShowStats] = useState(false);
 
   const filteredContacts = authorityContacts.filter(contact => {
     const matchesSearch = 
@@ -129,18 +107,12 @@ const Contact: React.FC = () => {
     { icon: Globe, label: 'Website', value: 'www.agrospace.et' },
   ];
 
-  const departments = [
-    { id: 'general', name: 'General Inquiry', email: 'info@agrospace.et' },
-    { id: 'technical', name: 'Technical Support', email: 'support@agrospace.et' },
-    { id: 'sales', name: 'Sales', email: 'sales@agrospace.et' },
-    { id: 'partnerships', name: 'Partnerships', email: 'partners@agrospace.et' },
-  ];
-
   const stats = {
     total: authorityContacts.length,
     government: authorityContacts.filter(c => c.type === 'government').length,
     universities: authorityContacts.filter(c => c.type === 'university').length,
     cooperatives: authorityContacts.filter(c => c.type === 'cooperative').length,
+    agronomists: authorityContacts.filter(c => c.type === 'agronomist').length,
   };
 
   return (
@@ -151,52 +123,72 @@ const Contact: React.FC = () => {
         <p className="text-gray-500">Directory of agricultural institutions, agencies, and service providers in Ethiopia</p>
       </div>
 
-      {/* Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-        <div className="bg-white rounded-xl p-4 shadow-sm border border-gray-100">
-          <div className="flex items-center gap-3">
-            <div className="p-2 bg-blue-100 rounded-lg">
-              <Building className="w-5 h-5 text-blue-600" />
-            </div>
-            <div>
-              <p className="text-xs text-gray-500 uppercase">Total Contacts</p>
-              <p className="text-xl font-bold text-gray-900">{stats.total}</p>
-            </div>
-          </div>
-        </div>
-        <div className="bg-white rounded-xl p-4 shadow-sm border border-gray-100">
-          <div className="flex items-center gap-3">
-            <div className="p-2 bg-green-100 rounded-lg">
-              <Briefcase className="w-5 h-5 text-green-600" />
-            </div>
-            <div>
-              <p className="text-xs text-gray-500 uppercase">Government</p>
-              <p className="text-xl font-bold text-gray-900">{stats.government}</p>
+      {/* Stats Banner */}
+      <div className="bg-white rounded-xl shadow-sm border border-gray-100 mb-6 overflow-hidden">
+        <button
+          onClick={() => setShowStats(!showStats)}
+          className="w-full px-6 py-4 flex items-center justify-between bg-gray-50 hover:bg-gray-100 transition-colors"
+        >
+          <div className="flex items-center gap-4">
+            <h3 className="font-semibold text-gray-900">Statistics Overview</h3>
+            <div className="flex items-center gap-3 text-sm">
+              <span className="px-3 py-1 bg-blue-100 text-blue-700 rounded-full">TOTAL CONTACTS {stats.total}</span>
+              <span className="px-3 py-1 bg-green-100 text-green-700 rounded-full">GOVERNMENT {stats.government}</span>
+              <span className="px-3 py-1 bg-purple-100 text-purple-700 rounded-full">UNIVERSITIES {stats.universities}</span>
+              <span className="px-3 py-1 bg-orange-100 text-orange-700 rounded-full">COOPERATIVES {stats.cooperatives}</span>
             </div>
           </div>
-        </div>
-        <div className="bg-white rounded-xl p-4 shadow-sm border border-gray-100">
-          <div className="flex items-center gap-3">
-            <div className="p-2 bg-purple-100 rounded-lg">
-              <GraduationCap className="w-5 h-5 text-purple-600" />
+          {showStats ? <ChevronUp className="w-5 h-5 text-gray-500" /> : <ChevronDown className="w-5 h-5 text-gray-500" />}
+        </button>
+        
+        {showStats && (
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 p-6 border-t border-gray-100">
+            <div className="bg-white rounded-xl p-4 shadow-sm border border-gray-100">
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-blue-100 rounded-lg">
+                  <Building className="w-5 h-5 text-blue-600" />
+                </div>
+                <div>
+                  <p className="text-xs text-gray-500 uppercase">Total Contacts</p>
+                  <p className="text-xl font-bold text-gray-900">{stats.total}</p>
+                </div>
+              </div>
             </div>
-            <div>
-              <p className="text-xs text-gray-500 uppercase">Universities</p>
-              <p className="text-xl font-bold text-gray-900">{stats.universities}</p>
+            <div className="bg-white rounded-xl p-4 shadow-sm border border-gray-100">
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-green-100 rounded-lg">
+                  <Briefcase className="w-5 h-5 text-green-600" />
+                </div>
+                <div>
+                  <p className="text-xs text-gray-500 uppercase">Government</p>
+                  <p className="text-xl font-bold text-gray-900">{stats.government}</p>
+                </div>
+              </div>
+            </div>
+            <div className="bg-white rounded-xl p-4 shadow-sm border border-gray-100">
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-purple-100 rounded-lg">
+                  <GraduationCap className="w-5 h-5 text-purple-600" />
+                </div>
+                <div>
+                  <p className="text-xs text-gray-500 uppercase">Universities</p>
+                  <p className="text-xl font-bold text-gray-900">{stats.universities}</p>
+                </div>
+              </div>
+            </div>
+            <div className="bg-white rounded-xl p-4 shadow-sm border border-gray-100">
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-orange-100 rounded-lg">
+                  <Building className="w-5 h-5 text-orange-600" />
+                </div>
+                <div>
+                  <p className="text-xs text-gray-500 uppercase">Cooperatives</p>
+                  <p className="text-xl font-bold text-gray-900">{stats.cooperatives}</p>
+                </div>
+              </div>
             </div>
           </div>
-        </div>
-        <div className="bg-white rounded-xl p-4 shadow-sm border border-gray-100">
-          <div className="flex items-center gap-3">
-            <div className="p-2 bg-orange-100 rounded-lg">
-              <Building className="w-5 h-5 text-orange-600" />
-            </div>
-            <div>
-              <p className="text-xs text-gray-500 uppercase">Cooperatives</p>
-              <p className="text-xl font-bold text-gray-900">{stats.cooperatives}</p>
-            </div>
-          </div>
-        </div>
+        )}
       </div>
 
       {/* Filters */}
@@ -243,6 +235,7 @@ const Contact: React.FC = () => {
               >
                 <div className="flex items-start gap-3">
                   <div className={`p-2 rounded-lg ${
+                    contact.type === 'agronomist' ? 'bg-amber-100' :
                     contact.type === 'government' ? 'bg-green-100' :
                     contact.type === 'university' ? 'bg-purple-100' :
                     contact.type === 'cooperative' ? 'bg-orange-100' :
@@ -250,6 +243,7 @@ const Contact: React.FC = () => {
                     'bg-gray-100'
                   }`}>
                     <IconComponent className={`w-5 h-5 ${
+                      contact.type === 'agronomist' ? 'text-amber-600' :
                       contact.type === 'government' ? 'text-green-600' :
                       contact.type === 'university' ? 'text-purple-600' :
                       contact.type === 'cooperative' ? 'text-orange-600' :
@@ -331,131 +325,31 @@ const Contact: React.FC = () => {
                   ))}
                 </div>
               </div>
-
-              <button className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-green-600 text-white rounded-xl hover:bg-green-700">
-                <Phone className="w-4 h-4" />
-                Contact Now
-              </button>
             </div>
           ) : (
-            /* Contact Form */
             <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
-              <h2 className="text-xl font-bold text-gray-900 mb-4">Send us a Message</h2>
-              {submitted ? (
-                <div className="text-center py-8">
-                  <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                    <Send className="w-8 h-8 text-green-600" />
-                  </div>
-                  <h3 className="text-lg font-semibold text-gray-900 mb-2">Message Sent!</h3>
-                  <p className="text-gray-500">We'll get back to you as soon as possible.</p>
+              <div className="flex items-center gap-3 mb-4">
+                <div className="p-2 bg-blue-100 rounded-lg">
+                  <Clock className="w-5 h-5 text-blue-600" />
                 </div>
-              ) : (
-                <form onSubmit={handleSubmit} className="space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Name</label>
-                      <input
-                        type="text"
-                        required
-                        value={formData.name}
-                        onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                        className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-green-500"
-                        placeholder="Your name"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
-                      <input
-                        type="email"
-                        required
-                        value={formData.email}
-                        onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                        className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-green-500"
-                        placeholder="your@email.com"
-                      />
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Phone</label>
-                      <input
-                        type="tel"
-                        value={formData.phone}
-                        onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                        className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-green-500"
-                        placeholder="+251 91 234 5678"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Department</label>
-                      <select
-                        value={formData.department}
-                        onChange={(e) => setFormData({ ...formData, department: e.target.value })}
-                        className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-green-500"
-                      >
-                        {departments.map(dept => (
-                          <option key={dept.id} value={dept.id}>{dept.name}</option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Subject</label>
-                    <input
-                      type="text"
-                      required
-                      value={formData.subject}
-                      onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
-                      className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-green-500"
-                      placeholder="How can we help?"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Message</label>
-                    <textarea
-                      required
-                      rows={4}
-                      value={formData.message}
-                      onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                      className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-green-500"
-                      placeholder="Tell us more about your inquiry..."
-                    />
-                  </div>
-                  <button
-                    type="submit"
-                    className="w-full flex items-center justify-center gap-2 px-6 py-3 bg-green-600 text-white rounded-xl hover:bg-green-700"
-                  >
-                    <Send className="w-4 h-4" />
-                    Send Message
-                  </button>
-                </form>
-              )}
+                <h2 className="text-xl font-bold text-gray-900">Office Hours</h2>
+              </div>
+              <div className="space-y-2">
+                <div className="flex justify-between">
+                  <span className="text-gray-600">Monday - Friday</span>
+                  <span className="font-medium">8:00 AM - 6:00 PM</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-gray-600">Saturday</span>
+                  <span className="font-medium">9:00 AM - 2:00 PM</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-gray-600">Sunday</span>
+                  <span className="font-medium text-red-500">Closed</span>
+                </div>
+              </div>
             </div>
           )}
-
-          {/* Office Hours */}
-          <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
-            <div className="flex items-center gap-3 mb-4">
-              <div className="p-2 bg-blue-100 rounded-lg">
-                <Clock className="w-5 h-5 text-blue-600" />
-              </div>
-              <h2 className="text-xl font-bold text-gray-900">Office Hours</h2>
-            </div>
-            <div className="space-y-2">
-              <div className="flex justify-between">
-                <span className="text-gray-600">Monday - Friday</span>
-                <span className="font-medium">8:00 AM - 6:00 PM</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-gray-600">Saturday</span>
-                <span className="font-medium">9:00 AM - 2:00 PM</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-gray-600">Sunday</span>
-                <span className="font-medium text-red-500">Closed</span>
-              </div>
-            </div>
-          </div>
         </div>
       </div>
     </div>

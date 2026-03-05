@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Sprout, Lock, Mail, Eye, EyeOff } from 'lucide-react';
 
 interface LoginProps {
@@ -10,7 +10,43 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [customLogo, setCustomLogo] = useState<string | null>(null);
+  const [customBackground, setCustomBackground] = useState<string | null>(null);
 
+  // Check for custom assets on mount
+  useEffect(() => {
+    const checkCustomAssets = async () => {
+      // Try different logo formats in login-logo folder
+      const logoFormats = ['logo.png', 'logo.jpg', 'logo.svg', 'logo.jpeg'];
+      
+      for (const logo of logoFormats) {
+        try {
+          const response = await fetch(`/assets/login-logo/${logo}`);
+          if (response.ok) {
+            setCustomLogo(`/assets/login-logo/${logo}`);
+            break;
+          }
+        } catch (error) {
+          // Continue checking other formats
+        }
+      }
+
+      // Check for custom background
+      const bgFormats = ['background.png', 'background.jpg', 'background.jpeg', 'background.webp'];
+      
+      for (const bg of bgFormats) {
+        try {
+          const response = await fetch(`/assets/login-background/${bg}`);
+          if (response.ok) {
+            setCustomBackground(`/assets/login-background/${bg}`);
+            break;
+          }
+        } catch (error) {}
+      }
+    };
+    
+    checkCustomAssets();
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -24,19 +60,32 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
   };
 
   return (
-    <div className="min-h-screen w-full bg-gradient-to-br from-green-50 via-blue-50 to-teal-50 flex items-center justify-center p-4">
+    <div 
+      className="min-h-screen w-full bg-white flex items-center justify-center p-4 bg-cover bg-center bg-no-repeat"
+      style={customBackground ? { backgroundImage: `url(${customBackground})` } : {}}
+    >
       <div className="w-full max-w-md">
         {/* Logo */}
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 bg-gray-900 rounded-2xl mb-4 shadow-lg">
-            <Sprout className="w-8 h-8 text-white" />
-          </div>
+          {customLogo ? (
+            <div className="mb-4">
+              <img 
+                src={customLogo} 
+                alt="Custom Logo" 
+                className="w-16 h-16 mx-auto object-contain"
+              />
+            </div>
+          ) : (
+            <div className="inline-flex items-center justify-center w-16 h-16 bg-gray-900 rounded-2xl mb-4 shadow-lg">
+              <Sprout className="w-8 h-8 text-white" />
+            </div>
+          )}
           <h1 className="text-3xl font-bold text-gray-900">AGROSPACE</h1>
           <p className="text-gray-500 mt-2">Farm Management System</p>
         </div>
 
         {/* Login Card */}
-        <div className="bg-white/80 backdrop-blur-sm rounded-2xl shadow-xl border border-white/50 p-8">
+        <div className="bg-white rounded-2xl shadow-xl border border-gray-100 p-8">
           <h2 className="text-xl font-semibold text-gray-900 mb-6 text-center">Sign In</h2>
           
           <form onSubmit={handleSubmit} className="space-y-5">
@@ -51,7 +100,7 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="Enter your email"
                   required
-                  className="w-full pl-11 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all"
+                  className="w-full pl-11 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-gray-400 focus:border-transparent transition-all"
                 />
               </div>
             </div>
@@ -67,7 +116,7 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Enter your password"
                   required
-                  className="w-full pl-11 pr-12 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all"
+                  className="w-full pl-11 pr-12 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-gray-400 focus:border-transparent transition-all"
                 />
                 <button
                   type="button"
@@ -82,10 +131,10 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
             {/* Remember Me & Forgot */}
             <div className="flex items-center justify-between text-sm">
               <label className="flex items-center gap-2 cursor-pointer">
-                <input type="checkbox" className="w-4 h-4 text-green-600 rounded focus:ring-green-500" />
+                <input type="checkbox" className="w-4 h-4 text-gray-600 rounded focus:ring-gray-400" />
                 <span className="text-gray-600">Remember me</span>
               </label>
-              <button type="button" className="text-green-600 hover:text-green-700 font-medium">
+              <button type="button" className="text-gray-600 hover:text-gray-900 font-medium">
                 Forgot password?
               </button>
             </div>
@@ -94,7 +143,7 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full py-3 px-4 bg-linear-to-r from-green-600 to-teal-600 text-white font-semibold rounded-xl hover:from-green-700 hover:to-teal-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full py-3 px-4 bg-gray-900 text-white font-semibold rounded-xl hover:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-gray-400 focus:ring-offset-2 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isLoading ? (
                 <span className="flex items-center justify-center gap-2">
@@ -111,17 +160,12 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
           </form>
 
           {/* Demo hint */}
-          <div className="mt-6 p-4 bg-blue-50 rounded-xl">
-            <p className="text-xs text-blue-700 text-center">
+          <div className="mt-6 p-4 bg-gray-50 rounded-xl">
+            <p className="text-xs text-gray-600 text-center">
               Demo: Enter any email and password to sign in
             </p>
           </div>
         </div>
-
-        {/* Footer */}
-        <p className="text-center text-gray-400 text-sm mt-8">
-          © 2026 AGROSPACE. All rights reserved.
-        </p>
       </div>
     </div>
   );
